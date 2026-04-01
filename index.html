@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sholat Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:          #F4F7F2;
+    --bg2:         #EBF0E7;
+    --surface:     #FFFFFF;
+    --border:      #D6E4CE;
+    --border2:     #C2D9B8;
+    --green-dark:  #1F4D2E;
+    --green-mid:   #2E7D4F;
+    --green-light: #4CAF75;
+    --green-pale:  #E8F5EC;
+    --gold:        #B8860B;
+    --gold-light:  #F5E6C0;
+    --text:        #1A2E1E;
+    --muted:       #6B8570;
+    --muted2:      #A8C4AE;
+    --red-soft:    #C0392B;
+    --red-pale:    #FDECEA;
+    --shadow:      0 2px 16px rgba(31,77,46,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Subtle pattern background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(46,125,79,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(46,125,79,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { width: 100%; max-width: 480px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    animation: fadeDown 0.5s ease both;
+  }
+  .header-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    display: block;
+    filter: drop-shadow(0 2px 6px rgba(46,125,79,0.2));
+  }
+  .header-title {
+    font-family: 'Lora', serif;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--green-dark);
+    letter-spacing: -0.01em;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 0.04em;
+  }
+  .header-date {
+    display: inline-block;
+    margin-top: 12px;
+    background: var(--green-pale);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--green-mid);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--bg2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .card-badge {
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--green-pale);
+    color: var(--green-mid);
+    padding: 3px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Sholat grid ── */
+  .sholat-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+  }
+
+  .sholat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 8px 14px;
+    border-right: 1px solid var(--bg2);
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .sholat-item:last-child { border-right: none; }
+  .sholat-item:hover { background: var(--green-pale); }
+
+  .sholat-icon {
+    font-size: 22px;
+    margin-bottom: 6px;
+    transition: transform 0.2s;
+  }
+  .sholat-item:hover .sholat-icon { transform: scale(1.15); }
+
+  .sholat-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--green-dark);
+    margin-bottom: 2px;
+  }
+  .sholat-time-hint {
+    font-size: 9px;
+    color: var(--muted2);
+  }
+
+  /* Status indicator */
+  .sholat-status {
+    margin-top: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: all 0.2s;
+    background: var(--bg);
+  }
+  .sholat-status.done-tepat {
+    background: var(--green-mid);
+    border-color: var(--green-mid);
+    color: white;
+    box-shadow: 0 2px 8px rgba(46,125,79,0.3);
+  }
+  .sholat-status.done-qadha {
+    background: var(--gold-light);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* ── Status selector modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 25, 14, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 16px 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    box-shadow: 0 8px 40px rgba(10,25,14,0.25);
+    transform: translateY(24px);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+  .modal-title {
+    font-family: 'Lora', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--green-dark);
+    margin-bottom: 4px;
+  }
+  .modal-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .modal-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .modal-opt {
+    padding: 14px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+  .modal-opt:hover { border-color: var(--green-light); background: var(--green-pale); }
+  .modal-opt.selected-tepat { border-color: var(--green-mid); background: var(--green-pale); }
+  .modal-opt.selected-qadha { border-color: var(--gold); background: var(--gold-light); }
+  .modal-opt-icon { font-size: 24px; margin-bottom: 6px; }
+  .modal-opt-label { font-size: 13px; font-weight: 600; color: var(--green-dark); }
+  .modal-opt-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .modal-note {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    resize: none;
+    margin-bottom: 14px;
+    transition: border-color 0.15s;
+  }
+  .modal-note:focus { border-color: var(--green-light); }
+  .modal-note::placeholder { color: var(--muted2); }
+
+  .modal-actions { display: flex; gap: 8px; }
+  .btn-cancel {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { background: var(--bg2); }
+  .btn-simpan {
+    flex: 2;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--green-mid);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 2px 8px rgba(46,125,79,0.25);
+  }
+  .btn-simpan:hover { background: var(--green-dark); }
+  .btn-simpan:disabled { background: var(--muted2); cursor: not-allowed; box-shadow: none; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: var(--green-dark);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 20px rgba(10,25,14,0.3);
+    z-index: 200;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--red-soft); }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    padding: 14px 20px;
+    border-top: 1px solid var(--bg2);
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--bg2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-mid), var(--green-light));
+    border-radius: 3px;
+    transition: width 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  /* ── Weekly recap ── */
+  .week-grid {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .week-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .week-day-label {
+    font-size: 9px;
+    color: var(--muted2);
+    font-weight: 500;
+    text-transform: uppercase;
+  }
+  .week-day-label.today-label { color: var(--green-mid); font-weight: 700; }
+  .week-pip-col { display: flex; flex-direction: column; gap: 3px; }
+  .week-pip {
+    width: 100%;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--bg2);
+    transition: background 0.3s;
+  }
+  .week-pip.pip-tepat { background: var(--green-mid); }
+  .week-pip.pip-qadha  { background: var(--gold); }
+
+  /* ── Log list ── */
+  .log-list { padding: 0 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .log-empty {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted2);
+    font-size: 13px;
+  }
+  .log-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    animation: fadeUp 0.2s ease both;
+  }
+  .log-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .log-dot.tepat { background: var(--green-mid); }
+  .log-dot.qadha  { background: var(--gold); }
+  .log-info { flex: 1; }
+  .log-name { font-size: 13px; font-weight: 600; color: var(--green-dark); }
+  .log-detail { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .log-status {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .log-status.tepat { background: var(--green-pale); color: var(--green-mid); }
+  .log-status.qadha  { background: var(--gold-light); color: var(--gold); }
+
+  /* ── Config notice ── */
+  .config-notice {
+    background: #FFF8E7;
+    border: 1px solid #F0D080;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: #7A5C00;
+    animation: fadeUp 0.4s 0.1s ease both;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .config-notice strong { display: block; margin-bottom: 3px; font-size: 13px; }
+  .config-url {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: #FFF;
+    border: 1px solid #F0D080;
+    border-radius: 6px;
+    padding: 6px 10px;
+    margin-top: 8px;
+    display: block;
+    word-break: break-all;
+    color: #555;
+  }
+  #urlInput {
+    width: 100%;
+    margin-top: 6px;
+    padding: 8px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: #FFF;
+    border: 1px solid #F0D080;
+    border-radius: 6px;
+    color: #333;
+    outline: none;
+  }
+  #urlInput:focus { border-color: var(--green-light); }
+  .btn-saveurl {
+    margin-top: 8px;
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: none;
+    background: var(--green-mid);
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .spin {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-icon">🕌</span>
+    <h1 class="header-title">Sholat Tracker</h1>
+    <p class="header-sub">Catat ibadah sholat harian Anda</p>
+    <span class="header-date" id="headerDate">—</span>
+  </div>
+
+  <!-- Config notice -->
+  <div class="config-notice" id="configNotice">
+    <span style="font-size:18px;flex-shrink:0;">⚙️</span>
+    <div style="flex:1;">
+      <strong>Hubungkan ke Google Sheets</strong>
+      Paste URL Google Apps Script Anda di bawah. Data sholat akan tersimpan otomatis ke spreadsheet.
+      <input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/..." />
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+        <button class="btn-saveurl" onclick="saveScriptUrl()">Simpan URL</button>
+        <span style="font-size:10px;color:#999;">Lihat panduan setup di bawah halaman ini</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today card -->
+  <div class="card" style="animation-delay:0.05s">
+    <div class="card-header">
+      <span class="card-title">Sholat Hari Ini</span>
+      <span class="card-badge" id="todayBadge">0 / 5</span>
+    </div>
+
+    <div class="sholat-grid" id="sholatGrid">
+      <!-- filled by JS -->
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="progressLabel">Belum ada yang tercatat</span>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Log hari ini -->
+  <div class="card" style="animation-delay:0.1s">
+    <div class="card-header">
+      <span class="card-title">Catatan Hari Ini</span>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="log-empty">Belum ada sholat yang dicatat hari ini.</div>
+    </div>
+  </div>
+
+  <!-- Rekap minggu ini -->
+  <div class="card" style="animation-delay:0.15s">
+    <div class="card-header">
+      <span class="card-title">Rekap Minggu Ini</span>
+      <span class="card-badge" id="weekBadge">— / 35</span>
+    </div>
+    <div class="week-grid" id="weekGrid">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal">
+    <p class="modal-title" id="modalTitle">Subuh</p>
+    <p class="modal-sub" id="modalSub">Pilih status dan simpan catatan</p>
+    <div class="modal-options">
+      <div class="modal-opt" id="optTepat" onclick="selectStatus('tepat')">
+        <div class="modal-opt-icon">✅</div>
+        <div class="modal-opt-label">Tepat Waktu</div>
+        <div class="modal-opt-desc">Sholat di waktu yang benar</div>
+      </div>
+      <div class="modal-opt" id="optQadha" onclick="selectStatus('qadha')">
+        <div class="modal-opt-icon">🔄</div>
+        <div class="modal-opt-label">Qadha</div>
+        <div class="modal-opt-desc">Diganti di luar waktu</div>
+      </div>
+    </div>
+    <textarea class="modal-note" id="modalNote" rows="2" placeholder="Catatan opsional… (lokasi, kondisi, dll)"></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-simpan" id="btnSimpan" onclick="simpanSholat()" disabled>Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const SCRIPT_URL_KEY = 'sholat_script_url';
+let SCRIPT_URL = localStorage.getItem(SCRIPT_URL_KEY) || '';
+
+function saveScriptUrl() {
+  const val = document.getElementById('urlInput').value.trim();
+  if (!val.startsWith('https://script.google.com')) {
+    showToast('URL tidak valid. Harus dari script.google.com', true); return;
+  }
+  SCRIPT_URL = val;
+  localStorage.setItem(SCRIPT_URL_KEY, val);
+  document.getElementById('configNotice').style.display = 'none';
+  showToast('URL berhasil disimpan ✓');
+}
+
+// Hide config notice if URL already set
+if (SCRIPT_URL) {
+  document.getElementById('configNotice').style.display = 'none';
+} else {
+  document.getElementById('urlInput').value = '';
+}
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+const SHOLAT = [
+  { id: 'subuh',   name: 'Subuh',   icon: '🌅', hint: '04:00–05:30' },
+  { id: 'dzuhur',  name: 'Dzuhur',  icon: '☀️',  hint: '12:00–15:00' },
+  { id: 'ashar',   name: 'Ashar',   icon: '🌤️', hint: '15:00–18:00' },
+  { id: 'maghrib', name: 'Maghrib', icon: '🌇', hint: '18:00–19:30' },
+  { id: 'isya',    name: 'Isya',    icon: '🌙', hint: '19:30–04:00' },
+];
+
+const DAYS_SHORT = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const MONTHS_ID  = ['Januari','Februari','Maret','April','Mei','Juni',
+                    'Juli','Agustus','September','Oktober','November','Desember'];
+
+// Local cache: { 'YYYY-MM-DD': { subuh: {status,note,time}, ... } }
+let cache = JSON.parse(localStorage.getItem('sholat_cache') || '{}');
+
+function saveCache() { localStorage.setItem('sholat_cache', JSON.stringify(cache)); }
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function formatTime(iso) {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let activeSholat = null;
+let selectedStatus = null;
+
+// ── Date header ───────────────────────────────────────────────────────────────
+(function() {
+  const d = new Date();
+  document.getElementById('headerDate').textContent =
+    `${DAYS_SHORT[d.getDay()]}, ${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
+})();
+
+// ── Build sholat grid ─────────────────────────────────────────────────────────
+function buildGrid() {
+  const grid = document.getElementById('sholatGrid');
+  grid.innerHTML = SHOLAT.map(s => `
+    <div class="sholat-item" onclick="openModal('${s.id}')">
+      <span class="sholat-icon">${s.icon}</span>
+      <span class="sholat-name">${s.name}</span>
+      <span class="sholat-time-hint">${s.hint}</span>
+      <div class="sholat-status" id="status-${s.id}"></div>
+    </div>`).join('');
+}
+
+// ── Update UI ─────────────────────────────────────────────────────────────────
+function updateTodayUI() {
+  const today = cache[todayKey()] || {};
+  let doneCount = 0;
+
+  SHOLAT.forEach(s => {
+    const el = document.getElementById(`status-${s.id}`);
+    const rec = today[s.id];
+    if (rec) {
+      doneCount++;
+      el.textContent = rec.status === 'tepat' ? '✓' : '↺';
+      el.className = `sholat-status ${rec.status === 'tepat' ? 'done-tepat' : 'done-qadha'}`;
+    } else {
+      el.textContent = '';
+      el.className = 'sholat-status';
+    }
+  });
+
+  // Badge & progress
+  document.getElementById('todayBadge').textContent = `${doneCount} / 5`;
+  const pct = Math.round((doneCount / 5) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+
+  const labels = ['Belum ada yang tercatat','Baru mulai 💪','Separuh jalan 🙏','Hampir lengkap ✨','Tinggal satu lagi!','Alhamdulillah, lengkap! 🌟'];
+  document.getElementById('progressLabel').textContent = labels[doneCount] || labels[5];
+
+  // Log list
+  const logList = document.getElementById('logList');
+  const entries = Object.entries(today);
+  if (entries.length === 0) {
+    logList.innerHTML = '<div class="log-empty">Belum ada sholat yang dicatat hari ini.</div>';
+  } else {
+    logList.innerHTML = entries.map(([id, rec]) => {
+      const s = SHOLAT.find(x => x.id === id);
+      return `<div class="log-item">
+        <span class="log-dot ${rec.status}"></span>
+        <div class="log-info">
+          <div class="log-name">${s?.icon || ''} ${s?.name || id}</div>
+          <div class="log-detail">${formatTime(rec.time)}${rec.note ? ' · ' + rec.note : ''}</div>
+        </div>
+        <span class="log-status ${rec.status}">${rec.status === 'tepat' ? 'Tepat Waktu' : 'Qadha'}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ── Weekly recap ──────────────────────────────────────────────────────────────
+function buildWeekGrid() {
+  const today = new Date();
+  const todayK = todayKey();
+  const dayOfWeek = today.getDay(); // 0=Sun
+  const startOfWeek = new Date(today);
+  startOfWeek.setDate(today.getDate() - dayOfWeek);
+
+  const weekGrid = document.getElementById('weekGrid');
+  let totalDone = 0;
+
+  weekGrid.innerHTML = Array.from({length: 7}, (_, i) => {
+    const d = new Date(startOfWeek);
+    d.setDate(startOfWeek.getDate() + i);
+    const key = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const dayData = cache[key] || {};
+    const isToday = key === todayK;
+    const isFuture = d > today;
+
+    const pips = SHOLAT.map(s => {
+      const rec = dayData[s.id];
+      if (isFuture) return `<div class="week-pip" style="opacity:0.3"></div>`;
+      if (rec) {
+        totalDone++;
+        return `<div class="week-pip pip-${rec.status}"></div>`;
+      }
+      return `<div class="week-pip"></div>`;
+    }).join('');
+
+    return `<div class="week-day">
+      <span class="week-day-label ${isToday ? 'today-label' : ''}">${DAYS_SHORT[d.getDay()]}</span>
+      <div class="week-pip-col">${pips}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('weekBadge').textContent = `${totalDone} / 35`;
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal(sholatId) {
+  const s = SHOLAT.find(x => x.id === sholatId);
+  const today = cache[todayKey()] || {};
+  const existing = today[sholatId];
+
+  activeSholat   = sholatId;
+  selectedStatus = existing?.status || null;
+
+  document.getElementById('modalTitle').textContent = `${s.icon} ${s.name}`;
+  document.getElementById('modalSub').textContent   = existing
+    ? `Sudah dicatat pukul ${formatTime(existing.time)} — ubah jika perlu`
+    : `Tandai sholat ${s.name} Anda`;
+  document.getElementById('modalNote').value = existing?.note || '';
+
+  updateModalOpts();
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  activeSholat = null; selectedStatus = null;
+}
+
+function selectStatus(status) {
+  selectedStatus = status;
+  updateModalOpts();
+}
+
+function updateModalOpts() {
+  document.getElementById('optTepat').className = 'modal-opt' + (selectedStatus === 'tepat' ? ' selected-tepat' : '');
+  document.getElementById('optQadha').className  = 'modal-opt' + (selectedStatus === 'qadha'  ? ' selected-qadha'  : '');
+  document.getElementById('btnSimpan').disabled  = !selectedStatus;
+}
+
+// ── Simpan ────────────────────────────────────────────────────────────────────
+async function simpanSholat() {
+  if (!activeSholat || !selectedStatus) return;
+
+  const btn  = document.getElementById('btnSimpan');
+  const note = document.getElementById('modalNote').value.trim();
+  const s    = SHOLAT.find(x => x.id === activeSholat);
+  const now  = new Date();
+  const timeISO = now.toISOString();
+
+  // Save to local cache
+  if (!cache[todayKey()]) cache[todayKey()] = {};
+  cache[todayKey()][activeSholat] = { status: selectedStatus, note, time: timeISO };
+  saveCache();
+
+  // Update UI immediately
+  updateTodayUI();
+  buildWeekGrid();
+  document.getElementById('modalOverlay').classList.remove('open');
+
+  // Send to Google Sheets
+  if (SCRIPT_URL) {
+    btn.textContent = '⏳ Menyimpan…';
+    btn.disabled = true;
+
+    const payload = {
+      tanggal:  `${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`,
+      waktu:    `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+      sholat:   s.name,
+      status:   selectedStatus === 'tepat' ? 'Tepat Waktu' : 'Qadha',
+      catatan:  note,
+      timestamp: timeISO,
+    };
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      showToast(`${s.icon} ${s.name} berhasil disimpan ✓`);
+    } catch {
+      showToast('Tersimpan lokal, gagal kirim ke Sheets', true);
+    }
+
+    btn.textContent = 'Simpan';
+    btn.disabled = false;
+  } else {
+    showToast(`${s.icon} ${s.name} tersimpan (lokal) ✓`);
+  }
+
+  activeSholat = null; selectedStatus = null;
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'toast' + (isError ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildGrid();
+updateTodayUI();
+buildWeekGrid();
+
+// Close modal on Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
